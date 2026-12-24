@@ -1,1 +1,3 @@
-# Steal-an-egg-but-claude
+# Eggrøverne
+
+Åpne index.html for å spille.
