@@ -42,8 +42,10 @@ const cap=(r,h,c,x,y,z,p)=>mesh(new T.CapsuleGeometry(r,h,6,16),c,x,y,z,p);
 function studs(w,d,c,x,y,z){const v=document.createElement('canvas');v.width=v.height=64;const q=v.getContext('2d');q.fillStyle=c;q.fillRect(0,0,64,64);
 for(const[dy,f]of[[3,'#0003'],[0,c],[-1,'#fff2']]){q.fillStyle=f;q.beginPath();q.arc(32,32+dy,17,0,7);q.fill()}
 const t=new T.CanvasTexture(v);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(w/2,d/2);t.anisotropy=8;const m=mesh(new T.BoxGeometry(w,1,d),0xffffff,x,y,z);m.material.map=t;return m}
-function label(text,col,x,y,z,p=S,raw){if(!raw)text=tr(text);const v=document.createElement('canvas');v.width=512;v.height=96;const q=v.getContext('2d');q.font='900 52px Fredoka,sans-serif';q.textAlign='center';q.lineWidth=12;q.lineJoin='round';q.strokeStyle='#14162b';q.strokeText(text,256,66);q.fillStyle=col;q.fillText(text,256,66);
-const l=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(v)}));l.scale.set(6,1.12,1);l.position.set(x,y,z);p.add(l);return l}
+const SUF={en:['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'],no:['','K','M','Mrd','B','Brd','T','Trd','Kvd','Kvrd','Kvi','Kvird'],sv:['','K','M','Md','Bn','Brd','Tn','Trd','Kvn','Kvrd','Kvt','Kvtd']};
+function fmt(n){n=Number(n);if(!isFinite(n))return'∞';if(n<1e6)return String(Math.floor(n));let i=0;while(n>=1000&&i<11){n/=1000;i++}let v=String(Math.floor(n*100+1e-7)/100);if(LANG!='en')v=v.replace('.',',');return v+' '+(SUF[LANG]||SUF.en)[i]}
+function label(text,col,x,y,z,p=S,raw){if(!raw)text=tr(text);const v=document.createElement('canvas');v.width=512;v.height=96;let q=v.getContext('2d');q.font='900 52px Fredoka,sans-serif';const w=Math.max(512,Math.ceil(q.measureText(text).width)+40);v.width=w;q=v.getContext('2d');q.font='900 52px Fredoka,sans-serif';q.textAlign='center';q.lineWidth=12;q.lineJoin='round';q.strokeStyle='#14162b';q.strokeText(text,w/2,66);q.fillStyle=col;q.fillText(text,w/2,66);
+const l=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(v)}));const set=l.scale.set.bind(l.scale);l.scale.set=(a,b,c)=>set(a*w/512,b,c);l.scale.set(6,1.12,1);l.position.set(x,y,z);p.add(l);return l}
 let au;function beep(f,d=.12){try{au=au||new AudioContext();const o=au.createOscillator(),g=au.createGain();o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*1.6,au.currentTime+d);g.gain.setValueAtTime(.12,au.currentTime);g.gain.exponentialRampToValueAtTime(.001,au.currentTime+d);o.connect(g).connect(au.destination);o.start();o.stop(au.currentTime+d)}catch(e){}}
 const H=z=>0,TILT=0;studs(110,1860,'#5fd14a',0,-.56,-960);
 studs(110,75,'#5fd14a',0,-.5,7.5);
@@ -89,7 +91,7 @@ const inc1=s=>s.pow||K[s.k][2]*[1,2,5,10,25][s.v||0]*(s.big?3:1)*(s.gold?5:1)*(s
 function mkegg(o){const e=egg(o.k);if(o.gold)e.traverse(m=>{if(m.isMesh&&m.material.color.getHex()!=0xffffff)m.material.color.set(0xffc400)});if(o.big)e.scale.setScalar(1.7*M2);if(o.rain)rainbow(e);return e}
 function draw(s){if(s.m)S.remove(s.m);s.m=null;s.l=null;s.sec=-1;s.goal=null;if(s.k<0)return;
 if(s.hatched===false)s.m=mkegg(s);else{s.m=pet(s.k,VC[s.k][s.v||0]);if(s.big)s.m.scale.multiplyScalar(1.6);if(s.gold)s.m.traverse(m=>{if(m.isMesh&&m.position.y<1.3)m.material.color.set(0xffc400)})}
-if(s.rain&&s.hatched!==false)rainbow(s.m);s.m.position.set(s.x,0,s.z);S.add(s.m);if(s.hatched!==false)s.l=label(`${name(s)} +$${inc1(s)}/s`,'#7dff6b',0,2.8,0,s.m)}
+if(s.rain&&s.hatched!==false)rainbow(s.m);s.m.position.set(s.x,0,s.z);S.add(s.m);if(s.hatched!==false)s.l=label(`${name(s)} +$${fmt(inc1(s))}/s`,'#7dff6b',0,2.8,0,s.m)}
 function put(s,k,t){s.k=k;s.t=t;s.v=0;draw(s)}
 function live(s,dt){if(s.k<0)return;if(s.hatched===false){s.t=god?0:Math.max(0,s.t-dt);const sec=Math.ceil(s.t);if(sec!=s.sec){s.sec=sec;if(s.l){s.m.remove(s.l);s.l.material.map.dispose();s.l.material.dispose()}s.l=label(sec?`⏱ ${sec/60|0}:${String(sec%60).padStart(2,'0')}`:'Klar! Åpne',sec?'#fff':'#ffe066',0,2.8,0,s.m)}s.m.rotation.z=sec?0:Math.sin(performance.now()/80)*.2;return}
 const p=s.m.position;if(!s.goal||Math.random()<dt*.3)s.goal={x:s.b.x+Math.random()*14-7,z:s.b.z+Math.random()*14-7};const dx=s.goal.x-p.x,dz=s.goal.z-p.z,l=Math.hypot(dx,dz);
@@ -100,7 +102,7 @@ label('Din base','#6fc3ff',-20,5.5,-18);
 bases.slice(1).forEach(b=>label(NAMES[b.i]+' sin base','#fff',b.x,5.5,b.z));
 const belt=studs(5,9,'#444a63',-35,-.3,-18);for(const x of[-37.7,-32.3]){rb(.5,.6,9.6,0x2a2d3e,x,.2,-18);cap(.18,2.6,0xc0c8e0,x,1.5,-21.8);cap(.17,3.4,0xc0c8e0,x,2.7,-20).rotation.x=1.57;cap(.22,1,0x222222,x,2.7,-19).rotation.x=1.57}rb(5.8,1.3,.4,0x2a2d3e,-35,3,-22);rb(3,.8,.1,0x3fe0ff,-35,3,-21.75);for(const z of[-22.6,-13.4])cap(.3,4.6,0x555a70,-35,.1,z).rotation.z=1.57;
 const GAIN=[1,3,8,20,50,150,400],COST=[0,500,4000,25000,150000,900000,5000000];let level=0,tl;
-function setTread(){if(tl)S.remove(tl);tl=label(`Tredemølle nivå ${level+1}: +${GAIN[level]} fart/s`,'#ffe066',-35,4,-18);tl.scale.set(9,1.7,1);belt.material.color.set([0xffffff,0x66ff99,0x66bbff,0xdd88ff,0xffcc33,0xff6677,0x66ffff][level])}setTread();
+function setTread(){if(tl)S.remove(tl);tl=label(`Tredemølle nivå ${level+1}: +${fmt(GAIN[level])} fart/s`,'#ffe066',-35,4,-18);tl.scale.set(9,1.7,1);belt.material.color.set([0xffffff,0x66ff99,0x66bbff,0xdd88ff,0xffcc33,0xff6677,0x66ffff][level])}setTread();
 let reb=0;const mult=()=>1+reb,need=()=>50000*4**reb;
 let money=100,speed=16,yaw=-.6,pitch=.55,dist=15,paused=1,msgT=0,saveT=0;
 const say=t=>{$('msg').textContent=t;msgT=3};
@@ -123,7 +125,7 @@ const ORDER=K.map((q,i)=>i).sort((a,b)=>K[a][2]-K[b][2]);
 const REQ=[16,30,50,90,150,250,400,650,1000,1600,2500,4000,6000,10000,15000,22000,30000,45000,70000,100000,150000];
 const nests=[],zones=ORDER.map((id,k)=>{const req=REQ[k]||150000+(k-20)*100000,hard=k/(ORDER.length-1);
 const z=-52.5-45*k;
-label(`${K[id][0]}: fart ${req}`,'#ffe066',0,H(z+22)+8,z+22).scale.set(9,1.7,1);const g=monster(id);g.scale.setScalar(1.35+k*.05);g.position.set(0,H(z-10),z-10);S.add(g);
+label(`${K[id][0]}: fart ${fmt(req)}`,'#ffe066',0,H(z+22)+8,z+22).scale.set(9,1.7,1);const g=monster(id);g.scale.setScalar(1.35+k*.05);g.position.set(0,H(z-10),z-10);S.add(g);
 [-20,-7,7,20].forEach((x,i)=>{const nz=z+(i%2?-7:3),t=mesh(new T.TorusGeometry(1.6+Math.min(k,8)*.28,.55,10,24),0xa9743c,x,H(nz)+.4,nz);t.rotation.x=1.57;nests.push({x,z:nz,k:-1,t:0,m:null,kind:k})});return{z,g,req,hard,on:0}});
 for(const x of[-45.5,45.5])studs(7,71,'#d9905a',x,3,4.5).rotation.z=1.57;studs(91,7,'#d9905a',0,3,40).rotation.x=1.57;for(const q of[-1,1])studs(16,7,'#d9905a',q*38,3,-30.5).rotation.x=1.57;
 zones.forEach((o,k)=>{const col=K[ORDER[k]][3],e=o.z+22.5;for(const s of[-1,1]){box(2,15,2,col,s*28.5,7.5,e);ball(1.4,col,s*28.5,16,e).material.emissive.set(col);
@@ -152,7 +154,7 @@ if(me.carry>=0)return inside(p,bases[0])?{place:1,text:'Plasser egget'}:null;
 if(roll_)return null;
 if(near(p,{x:0,z:-6},3))return{menu:'sell',text:'Selg dyr'};
 if(near(p,{x:0,z:12},4))return{menu:'fuse',text:'Fus 3 dyr'};
-if(onTread()&&level<6)return{up:1,text:`Oppgrader mølle ($${COST[level+1]})`};
+if(onTread()&&level<6)return{up:1,text:`Oppgrader mølle ($${fmt(COST[level+1])})`};
 for(const n of nests)if(n.k>=0&&near(p,n,4))return{n,text:`Stjel ${n.rain?'regnbue-':''}${K[n.k][0]}-egg`};
 for(const s of items){if(!near(p,s.m.position,2.4))continue;if(s.hatched===false&&s.t<=0)return{open:s,text:'Åpne egget'}}}
 let roll_=null;
@@ -170,19 +172,19 @@ e.innerHTML=kind=='sell'?'<h2>💰 Salg</h2><p>Trykk på dyret du vil selge</p>'
 const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.style.marginBottom='12px';b.onclick=f;e.append(b)};
 const close=()=>{e.style.display='none';e.dataset.k=''};
 const sell=l=>{for(const x of l){const i=items.indexOf(x);if(i<0)continue;money+=inc1(x)*30*mult();S.remove(x.m);items.splice(i,1)}beep(700,.3);petMenu('sell')};
-for(const x of list)btn(kind=='sell'?`${name(x)} – $${inc1(x)*30*mult()}`:`${picked.includes(x)?'✅ ':''}${name(x)} (+$${inc1(x)}/s)`,()=>{if(kind=='sell')return sell([x]);
+for(const x of list)btn(kind=='sell'?`${name(x)} – $${fmt(inc1(x)*30*mult())}`:`${picked.includes(x)?'✅ ':''}${name(x)} (+$${fmt(inc1(x))}/s)`,()=>{if(kind=='sell')return sell([x]);
 const i=picked.indexOf(x);if(i>=0)picked.splice(i,1);else if(picked.length<3)picked.push(x);petMenu('fuse',1)});
 if(!list.length){const h=document.createElement('p');h.textContent='Du har ingen klekkede dyr ennå';e.append(h)}
 if(kind=='sell'&&junk().length)btn(`Selg alle vanlige (${junk().length})`,()=>sell(junk()));
 if(kind=='fuse'&&picked.length==3)btn('✨ FUS!',()=>{const a=[...picked].sort((p,q)=>inc1(q)-inc1(p))[0],pow=picked.reduce((n,x)=>n+inc1(x),0)*2;
 for(const x of picked){S.remove(x.m);items.splice(items.indexOf(x),1)}
-const n=add({k:a.k,v:Math.min(4,(a.v||0)+1),big:a.big,gold:a.gold,rain:a.rain,pow,t:0,hatched:true,x:-20,z:-18});seen[n.k+'-'+n.v]=1;close();say(`Du fikk ${name(n)}! +$${pow}/s`);beep(1100,.6)});
+const n=add({k:a.k,v:Math.min(4,(a.v||0)+1),big:a.big,gold:a.gold,rain:a.rain,pow,t:0,hatched:true,x:-20,z:-18});seen[n.k+'-'+n.v]=1;close();say(`Du fikk ${name(n)}! +$${fmt(pow)}/s`);beep(1100,.6)});
 btn('Lukk',close)}
 function upgrade(){if(level>=6)return say('Møllen er på maks');if(money<COST[level+1])return say('Du har ikke nok penger.');money-=COST[++level];setTread();beep(900,.4)}
-function rebirth(){if(god)return say('Slå av hemmelig modus først');if(money<need())return say('Du trenger $'+need());reb++;money=100;speed=16;level=0;setTread();beep(1200,.8);say(`🔄 Rebirth ${reb}! Penger og fart x${mult()}`)}
+function rebirth(){if(god)return say('Slå av hemmelig modus først');if(money<need())return say('Du trenger $'+fmt(need()));reb++;money=100;speed=16;level=0;setTread();beep(1200,.8);say(`🔄 Rebirth ${reb}! Penger og fart x${mult()}`)}
 function panel(kind){const e=$('panel');if(!kind||e.dataset.k==kind){e.style.display='none';e.dataset.k='';return}e.dataset.k=kind;e.style.display='block';
-e.innerHTML=kind=='shop'?`<h2>Butikk</h2><p>Tredemølle nivå ${level+1}: +${GAIN[level]} fart/s</p><button id="buy">${level<6?'Oppgrader $'+COST[level+1]:'Maks'}</button>`:'<h2>Indeks</h2>'+FAM.map((f,k)=>`<p>${K[k][0]}: ${f.map((n,v)=>seen[k+'-'+v]?n:'???').join(', ')}</p>`).join('');
-if(kind=='reb'){e.innerHTML=`<h2>Rebirth ${reb}</h2><p>Nå: penger og treningsfart x${mult()}</p><p>Neste: x${mult()+1} og 10 % raskere løping</p><p>Koster $${need()}. Penger, fart og mølle nullstilles. Dyrene beholdes.</p><button id="rb">Ta rebirth</button>`;$('rb').onclick=()=>{rebirth();e.dataset.k='';panel('reb')}}
+e.innerHTML=kind=='shop'?`<h2>Butikk</h2><p>Tredemølle nivå ${level+1}: +${fmt(GAIN[level])} fart/s</p><button id="buy">${level<6?'Oppgrader $'+fmt(COST[level+1]):'Maks'}</button>`:'<h2>Indeks</h2>'+FAM.map((f,k)=>`<p>${K[k][0]}: ${f.map((n,v)=>seen[k+'-'+v]?n:'???').join(', ')}</p>`).join('');
+if(kind=='reb'){e.innerHTML=`<h2>Rebirth ${reb}</h2><p>Nå: penger og treningsfart x${mult()}</p><p>Neste: x${mult()+1} og 10 % raskere løping</p><p>Koster $${fmt(need())}. Penger, fart og mølle nullstilles. Dyrene beholdes.</p><button id="rb">Ta rebirth</button>`;$('rb').onclick=()=>{rebirth();e.dataset.k='';panel('reb')}}
 if(kind=='shop')$('buy').onclick=()=>{upgrade();e.dataset.k='';panel('shop')}}
 $('bShop').onclick=()=>panel('shop');$('bIdx').onclick=()=>panel('idx');$('bReb').onclick=()=>panel('reb');
 function move(a,dx,dz,sp,dt){const p=a.g.position,l=Math.hypot(dx,dz);if(l<.01||a.stun>0){a.g.legs.forEach(x=>x.rotation.x=0);return}
@@ -281,7 +283,7 @@ if(chase&&!god&&l<1+z.g.scale.x*1.1){carry(me,-1);z.on=0;me.stun=1.2;shake=.7;bu
 if(onTread()){speed+=dt*GAIN[level]*mult()*(ev>0?3:1);me.g.legs.forEach((x,i)=>x.rotation.x=Math.sin(now/70+i*3.14))}belt.material.map.offset.y=now/600;
 let inc=0;for(const x of items)if(x.hatched!==false)inc+=inc1(x);inc*=mult()*(ev>0?3:1);money+=inc*dt;
 const t=target();$('bE').textContent=t?t.text:'Bruk';$('hint').textContent=t?(document.body.classList.contains('touch')?'':'E: ')+t.text:'';
-$('money').textContent=god?'👟 ∞\n$∞':`👟 ${Math.floor(speed)}\n$${Math.floor(money)} (+${inc}/s)`;msgT-=dt;if(msgT<0)$('msg').textContent='';
+$('money').textContent=god?'👟 ∞\n$∞':`👟 ${fmt(speed)}\n$${fmt(money)} (+${fmt(inc)}/s)`;msgT-=dt;if(msgT<0)$('msg').textContent='';
 saveT+=dt;if(saveT>2){saveT=0;const l=items.map(({k,v,big,gold,rain,pow,t,hatched,x,z})=>({k,v,big,gold,rain,pow,t,hatched,x,z}));if(me.carry>=0)l.push({...me.cargo,t:120,hatched:false,x:-20,z:-18});try{localStorage.eggrov=JSON.stringify({money,speed,level,reb,seen,god,bak,items:l})}catch(e){}}
 for(const o of Object.values(others))if(o.to){const q=o.g.position,mv=Math.hypot(o.to.x-q.x,o.to.z-q.z);q.lerp(o.to,Math.min(1,dt*12));o.g.rotation.y=o.to.r;o.g.legs.forEach((l,i)=>l.rotation.x=mv>.1?Math.sin(now/90+i*3.14)*.7:0)}
 if(ev>0){ev-=dt;beat-=dt;if(beat<=0&&song.paused){beat=.14;const n=[523,0,659,784,0,659,880,784,587,0,698,880,0,698,988,880][step++%16];if(n)beep(n,.1);if(step%4==1)beep(70,.12)}
